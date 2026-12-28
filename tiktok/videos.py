@@ -61,9 +61,10 @@ def video_id(video, country=None):
     return found
 
 
-def _item(video, country):
+def _item(video, country, countries=None):
     vid = video_id(video, country)
-    payload = api("/api/item/detail/", {"itemId": vid}, countries=country_order(country, eu_country()),
+    payload = api("/api/item/detail/", {"itemId": vid},
+                  countries=countries or country_order(country, eu_country()),
                   not_found=shared.VIDEO_NOT_FOUND, label=f"video {vid}")
     item = (payload.get("itemInfo") or {}).get("itemStruct")
     if not isinstance(item, dict) or not item.get("id"):
@@ -82,14 +83,25 @@ def get_media(video, country=None):
 
 
 def download(video, country=None):
-    """Fetch a video's playable MP4 and return it with a safe attachment name."""
-    parsed = P.video(_item(video, country))
-    video_file = parsed.get("video") or {}
-    play_link = video_file.get("play_link")
-    if not play_link:
-        raise TikTokBadRequest("This post does not have a downloadable video file.")
-    content, content_type = get_video_bytes(play_link, country=country)
-    return {"filename": f"tiktok-{parsed['id']}.mp4", "content_type": content_type, "content": content}
+    """Fetch a video's playable MP4, retrying in regions bound to its media URL."""
+    vid = video_id(video, country)
+    last_error = None
+    for code in country_order(country, eu_country(), "us"):
+        try:
+            parsed = P.video(_item({"id": vid}, code, countries=(code,)))
+            video_file = parsed.get("video") or {}
+            play_link = video_file.get("play_link")
+            if not play_link:
+                raise TikTokBadRequest("This post does not have a downloadable video file.")
+            content, content_type = get_video_bytes(play_link, country=code)
+            return {
+                "filename": f"tiktok-{parsed['id']}.mp4",
+                "content_type": content_type,
+                "content": content,
+            }
+        except (TikTokNotFound, TikTokUpstreamError) as error:
+            last_error = error
+    raise last_error or TikTokUpstreamError(f"could not download video {vid}")
 
 
 def resolve(video, country=None):

@@ -162,6 +162,27 @@ local runs; Docker installs FFmpeg automatically and stores merged files in
 the existing `/app/data` volume. Only one render runs at a time; additional
 merge requests receive HTTP 503 until it finishes.
 
+### Deploy with cPanel Passenger (WSGI)
+
+Set `passenger_wsgi.py` as the application startup file. It can expose the
+scraper app using either of these forms:
+
+```python
+import wsgi
+
+application = wsgi.app
+```
+
+or:
+
+```python
+from run import app as application
+```
+
+Install the packages from `requirements.txt` in the cPanel Python environment.
+Passenger serves the Bottle app directly; do not call `run.main()` from the
+WSGI startup file.
+
 ## 🖥️ Hashtag search frontend
 
 The React + TypeScript frontend searches and filters hashtag videos, merges a user's posts into one MP4, and includes sidebar explorers for Search, User, and Video APIs. Choose an endpoint to see its parameters and tabular response.

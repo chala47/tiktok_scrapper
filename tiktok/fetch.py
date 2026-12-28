@@ -498,8 +498,17 @@ def get_video_bytes(url, *, country=None):
             last = TikTokUpstreamError(f"HTTP {resp.status_code} on a video file")
             continue
         content_type = resp.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-        if not content_type.startswith("video/") or not resp.content:
-            last = TikTokUpstreamError("TikTok returned a non-video response for the video file")
+        if not resp.content:
+            last = TikTokUpstreamError(
+                f"TikTok returned an empty video response (HTTP {resp.status_code}, "
+                f"content-type {content_type or 'missing'})"
+            )
+            continue
+        if not content_type.startswith("video/"):
+            last = TikTokUpstreamError(
+                f"TikTok returned content-type {content_type or 'missing'} "
+                f"(HTTP {resp.status_code}, {len(resp.content)} bytes) instead of video"
+            )
             continue
         return resp.content, content_type
     raise last or TikTokUpstreamError("could not download the video file")
