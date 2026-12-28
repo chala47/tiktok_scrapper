@@ -90,15 +90,32 @@ def download(video, country=None):
         try:
             parsed = P.video(_item({"id": vid}, code, countries=(code,)))
             video_file = parsed.get("video") or {}
-            play_link = video_file.get("play_link")
-            if not play_link:
+            play_links = []
+            candidates = [video_file.get("play_link")]
+            candidates.extend(
+                quality.get("play_link")
+                for quality in video_file.get("qualities", [])
+                if isinstance(quality, dict)
+            )
+            for play_link in candidates:
+                if (
+                    isinstance(play_link, str)
+                    and play_link
+                    and play_link not in play_links
+                ):
+                    play_links.append(play_link)
+            if not play_links:
                 raise TikTokBadRequest("This post does not have a downloadable video file.")
-            content, content_type = get_video_bytes(play_link, country=code)
-            return {
-                "filename": f"tiktok-{parsed['id']}.mp4",
-                "content_type": content_type,
-                "content": content,
-            }
+            for play_link in play_links:
+                try:
+                    content, content_type = get_video_bytes(play_link, country=code)
+                    return {
+                        "filename": f"tiktok-{parsed['id']}.mp4",
+                        "content_type": content_type,
+                        "content": content,
+                    }
+                except TikTokUpstreamError as error:
+                    last_error = error
         except (TikTokNotFound, TikTokUpstreamError) as error:
             last_error = error
     raise last_error or TikTokUpstreamError(f"could not download video {vid}")

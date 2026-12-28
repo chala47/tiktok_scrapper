@@ -482,18 +482,17 @@ def get_text(url, *, country=None):
 
 
 def get_video_bytes(url, *, country=None):
-    """GET one playable video file through the configured TikTok exit."""
+    """GET one cookieless playback URL through the configured TikTok exit."""
     last = None
     for _ in range(SESSIONS_PER_COUNTRY + 1):
-        client = _acquire((country or default_country()).lower())
+        client = _Client((country or default_country()).lower())
         try:
-            resp = client.session.get(url, headers={"accept": "video/*", "referer": WWW + "/"},
-                                      timeout=API_TIMEOUT)
+            resp = client.session.get(url, headers={"accept": "video/*"}, timeout=API_TIMEOUT)
         except Exception as e:
             last = TikTokUpstreamError(f"request failed: {type(e).__name__}: {e}")
-            client.close()
             continue
-        _release(client)
+        finally:
+            client.close()
         if resp.status_code not in (200, 206):
             last = TikTokUpstreamError(f"HTTP {resp.status_code} on a video file")
             continue
