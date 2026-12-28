@@ -236,6 +236,11 @@ def _run_ffmpeg(command, progress_label):
 
     reader.join(timeout=10)
     if process.returncode:
+        if process.returncode < 0:
+            raise RuntimeError(
+                f"FFmpeg was terminated by signal {-process.returncode}; "
+                "the host may have stopped it because of a resource limit"
+            )
         raise RuntimeError(f"FFmpeg exited with status {process.returncode}; see server output")
     print(f"{progress_label}: finished in {time.monotonic() - started_at:.1f}s", flush=True)
 
@@ -243,7 +248,10 @@ def _run_ffmpeg(command, progress_label):
 def _render_command(sources, metadata, output_file, background_image, width, height, fps, crossfade_duration):
     count = len(sources)
     background_input = count
-    command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    command = [
+        "ffmpeg", "-hide_banner", "-loglevel", "error",
+        "-filter_complex_threads", "1", "-y",
+    ]
     for source in sources:
         command.extend(["-i", str(source)])
     command.extend(["-loop", "1", "-framerate", str(fps), "-i", str(background_image)])
@@ -251,7 +259,7 @@ def _render_command(sources, metadata, output_file, background_image, width, hei
     filter_parts = []
     background_scale = (
         f"[{background_input}:v]scale={width}:{height}:"
-        f"force_original_aspect_ratio=increase,crop={width}:{height},setsar=1,format=rgba"
+        f"force_original_aspect_ratio=increase,crop={width}:{height},setsar=1,format=yuv420p"
     )
     if count == 1:
         filter_parts.append(f"{background_scale}[bg0]")
@@ -266,7 +274,7 @@ def _render_command(sources, metadata, output_file, background_image, width, hei
         filter_parts.append(
             f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
             f"setsar=1,fps={fps},trim=end_frame={frame_count},"
-            f"settb=AVTB,setpts=N/({fps}*TB),format=rgba[fg{index}]"
+            f"settb=AVTB,setpts=N/({fps}*TB),format=yuv420p[fg{index}]"
         )
         filter_parts.append(
             f"[bg{index}][fg{index}]overlay=(W-w)/2:(H-h)/2:shortest=1:format=auto,"
@@ -311,7 +319,7 @@ def _render_command(sources, metadata, output_file, background_image, width, hei
     command.extend([
         "-filter_complex", ";".join(filter_parts),
         "-map", "[vout]", "-map", "[aout]",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-threads", "1",
         "-r", str(fps), "-vsync", "1",
         "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2",
         "-movflags", "+faststart", str(output_file),

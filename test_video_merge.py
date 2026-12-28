@@ -257,6 +257,9 @@ def test_merge_command_builds_overlay_and_crossfade_graph(tmp_path):
     assert "overlay=(W-w)/2:(H-h)/2" in graph
     assert "xfade=transition=fade:duration=0.500000000" in graph
     assert "acrossfade=d=0.500000000" in graph
+    assert "format=yuv420p" in graph
+    assert command[command.index("-filter_complex_threads") + 1] == "1"
+    assert command[command.index("-threads") + 1] == "1"
     assert command[command.index("-vsync") + 1] == "1"
     assert command[-1] == str(output)
 
