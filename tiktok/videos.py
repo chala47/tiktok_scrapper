@@ -28,8 +28,8 @@ import time
 from . import parsers as P
 from . import refs
 from . import shared
-from .fetch import (TikTokBadRequest, TikTokNotFound, api, country_order, eu_country, get_text,
-                    get_video_bytes, resolve_redirect)
+from .fetch import (TikTokBadRequest, TikTokNotFound, TikTokUpstreamError, api, country_order,
+                    eu_country, get_text, get_video_bytes, resolve_redirect)
 
 COMMENTS_PAGE = 50
 REPLIES_PAGE = 20
