@@ -312,7 +312,7 @@ def _render_command(sources, metadata, output_file, background_image, width, hei
         "-filter_complex", ";".join(filter_parts),
         "-map", "[vout]", "-map", "[aout]",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-        "-r", str(fps), "-fps_mode", "cfr",
+        "-r", str(fps), "-vsync", "1",
         "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2",
         "-movflags", "+faststart", str(output_file),
     ])
