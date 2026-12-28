@@ -116,6 +116,19 @@ footer { padding: 38px 0 24px; color: #9a9e97; text-align: center; font-size: 11
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #80a856; }
 .workspace-main { min-width: 0; }
 .api-intro { padding-top: 44px; }
+.merge-intro { padding-bottom: 26px; }
+.merge-panel { margin-bottom: 24px; }
+.merge-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.merge-form-grid .field > input { height: 42px; }
+.merge-user-field { grid-column: span 3; }
+.merge-submit-row { display: flex; align-items: center; gap: 16px; margin-top: 22px; }
+.merge-progress { margin: 0; color: #777d75; font-size: 12px; }
+.merge-result { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 20px 22px; border: 1px solid #dfe6d6; border-radius: 9px; background: #f9fbf6; }
+.merge-result-copy { min-width: 0; }
+.merge-result-copy .eyebrow { margin-bottom: 7px; }
+.merge-result-copy h2 { overflow-wrap: anywhere; font-size: 16px; }
+.merge-result-copy > p:last-child { margin: 8px 0 0; color: #747a72; font-size: 12px; }
+.merge-download { flex: 0 0 auto; border-color: #d7dfcd; color: #455b32; background: #f0f3eb; }
 .api-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; gap: 14px; }
 .api-form-grid select { width: 100%; height: 42px; padding: 0 11px; border: 1px solid #e1e3dc; border-radius: 7px; color: #292d28; background: white; outline: none; }
 .api-form-grid select:focus { border-color: #87a75d; box-shadow: 0 0 0 3px #87a75d20; }
@@ -220,6 +233,8 @@ footer { padding: 38px 0 24px; color: #9a9e97; text-align: center; font-size: 11
   .monitor-create-button { width: 100%; }
   .follow-up-edit-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .follow-up-edit-note { grid-column: 1 / -1; }
+  .merge-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .merge-user-field { grid-column: span 2; }
 }
 
 @media (max-width: 620px) {
@@ -252,4 +267,8 @@ footer { padding: 38px 0 24px; color: #9a9e97; text-align: center; font-size: 11
   .monitor-pick .follow-up-card-actions { grid-column: 2; justify-content: flex-start; }
   .follow-up-edit-form { grid-template-columns: 1fr; }
   .follow-up-results-heading { align-items: flex-start; }
+  .merge-form-grid { grid-template-columns: 1fr; }
+  .merge-user-field { grid-column: auto; }
+  .merge-submit-row, .merge-result { align-items: stretch; flex-direction: column; }
+  .merge-submit-row .search-button, .merge-download { justify-content: center; width: 100%; }
 }

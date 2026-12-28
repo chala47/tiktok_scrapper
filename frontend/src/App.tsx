@@ -5,6 +5,7 @@ import type { ApiGroup } from "./ApiExplorer";
 import FollowUps from "./FollowUps";
 import Monitor from "./Monitor";
 import SavedFollowUpSelect from "./SavedFollowUpSelect";
+import VideoMerge from "./VideoMerge";
 
 type Video = {
   id: string;
@@ -133,7 +134,7 @@ async function fetchVideos(criteria: SearchCriteria, cursor: string | null): Pro
 }
 
 export default function App() {
-  const [activeSection, setActiveSection] = useState<"hashtags" | "followups" | "monitor" | ApiGroup>("hashtags");
+  const [activeSection, setActiveSection] = useState<"hashtags" | "followups" | "monitor" | "merge" | ApiGroup>("hashtags");
   const [hashtag, setHashtag] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -325,6 +326,8 @@ export default function App() {
               ? "FOLLOW-UP TRACKER"
               : activeSection === "monitor"
                 ? "SAVED VIDEO MONITOR"
+                : activeSection === "merge"
+                  ? "VIDEO MERGER"
                 : `${activeSection.toUpperCase()} APIS`}
         </span>
       </header>
@@ -360,6 +363,15 @@ export default function App() {
               <span className="nav-icon" aria-hidden="true">◉</span>
               <span>Monitor</span>
             </button>
+            <button
+              className={`nav-item${activeSection === "merge" ? " active" : ""}`}
+              type="button"
+              onClick={() => setActiveSection("merge")}
+              aria-current={activeSection === "merge" ? "page" : undefined}
+            >
+              <span className="nav-icon" aria-hidden="true">⇄</span>
+              <span>Merge videos</span>
+            </button>
             <p className="sidebar-label api-nav-label">API EXPLORER</p>
             {([
               ["search", "Search"],
@@ -382,7 +394,7 @@ export default function App() {
           <div className="sidebar-footer">
             <span className="status-dot" />
             <span>Local API</span>
-            <code>localhost:8000</code>
+            <code>localhost:9000</code>
           </div>
         </aside>
 
@@ -391,6 +403,8 @@ export default function App() {
             <FollowUps />
           ) : activeSection === "monitor" ? (
             <Monitor />
+          ) : activeSection === "merge" ? (
+            <VideoMerge />
           ) : activeSection !== "hashtags" ? (
             <ApiExplorer key={activeSection} group={activeSection} />
           ) : (

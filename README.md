@@ -94,6 +94,8 @@ TikTok answers plain requests from an ordinary residential IP in a country where
 | Endpoint | Path | Returns |
 |---|---|---|
 | Download Video | `/videos/download` | Downloads a video's MP4 file as an attachment |
+| Merge User Videos | `POST /videos/merge-user` | Downloads a user's videos in a date range and renders one MP4 |
+| Download Merged Video | `/videos/merged/{filename}` | Downloads the rendered MP4 from the same API host |
 | Video Details | `/videos/details` | Everything about one video or photo post in a single call |
 | Video Media | `/videos/media` | Every MP4 quality, photos, covers, subtitles & the sound |
 | Video Comments / Replies | `/videos/comments`, `/videos/comment-replies` | Comments with likes, reply counts & authors, 50 per page |
@@ -131,9 +133,38 @@ TikTok answers plain requests from an ordinary residential IP in a country where
 /search/videos?query=nasa&start_date=2026-01-01&end_date=2026-01-31
 ```
 
+### Merge a user's videos
+
+`POST /videos/merge-user` uses the scraper internally (no second API process is
+needed), skips photo posts, places each video over the bundled
+`merge-background.jpg`, and renders the result with FFmpeg. It returns JSON
+containing a `download_url` on this same API host:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:8000/videos/merge-user" `
+  -ContentType "application/json" `
+  -Body (@{
+    user = "@creator"
+    start_date = "2026-12-20"
+    max_videos = 5
+    crossfade_duration = 0.5
+  } | ConvertTo-Json)
+```
+
+Open the returned `download_url` (for example
+`http://localhost:8000/videos/merged/creator_2026-12-20_ab12cd34.mp4`) to
+download the MP4. Options include `end_date`, `width`, `height`, `fps`,
+`crossfade_duration` (0–5 seconds), and `country`. Up to 10 videos are rendered
+per request. FFmpeg progress is printed in the API server log. Set
+`MERGED_VIDEOS_DIR` to change the export location or `MERGE_BACKGROUND_IMAGE`
+to use a different background. Install FFmpeg and ffprobe on the host for
+local runs; Docker installs FFmpeg automatically and stores merged files in
+the existing `/app/data` volume. Only one render runs at a time; additional
+merge requests receive HTTP 503 until it finishes.
+
 ## 🖥️ Hashtag search frontend
 
-The React + TypeScript frontend searches and filters hashtag videos, and includes sidebar explorers for Search, User, and Video APIs. Choose an endpoint to see its parameters and tabular response.
+The React + TypeScript frontend searches and filters hashtag videos, merges a user's posts into one MP4, and includes sidebar explorers for Search, User, and Video APIs. Choose an endpoint to see its parameters and tabular response.
 
 1. Start the API with `python run.py`.
 2. In another terminal, run:
@@ -144,9 +175,9 @@ npm install
 npm run dev
 ```
 
-For a custom API host, create `frontend/.env` from `frontend/.env.example` and set `VITE_API_BASE_URL`. If it is unset, the frontend uses `/api` and the Vite development proxy.
+For a custom API host, create `frontend/.env` from `frontend/.env.example` and set `VITE_API_BASE_URL`. The example uses `/api` and the Vite development proxy; change `VITE_API_PROXY_TARGET` if your local API uses a different address.
 
-Open the URL printed by Vite (usually `http://localhost:5173`). The development server proxies API requests to `http://localhost:8000`. The hashtag search and user API forms include dropdowns populated with saved hashtag and profile follow-ups from SQLite. Save videos from hashtag search or User API results to revisit them in Monitor.
+Open the URL printed by Vite (usually `http://localhost:5173`). The development server proxies API requests to `http://localhost:9000` by default. The merger accepts a username, required start date, optional end date, and render settings; it shows the result and a same-host download link when rendering completes. The hashtag search and user API forms include dropdowns populated with saved hashtag and profile follow-ups from SQLite. Save videos from hashtag search or User API results to revisit them in Monitor.
 
 ## 📌 Follow-up API
 

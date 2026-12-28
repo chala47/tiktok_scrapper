@@ -11,5 +11,6 @@ env/
 venv/
 
 /output/
+/data/merged-videos/
 /debug/
 **/.DS_Store

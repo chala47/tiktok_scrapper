@@ -7,14 +7,28 @@ Params are validated by the same marshmallow schemas the hosted API uses
 `collection`, `place` and `effect` each accept a bare value or a pasted
 tiktok.com link."""
 import json
+import logging
 
-from bottle import hook, request, response, route
+from bottle import hook, request, response, route, static_file
+from marshmallow import ValidationError
 
 import config
 import follow_ups
 from schema_fields import load_query
 from scraper_errors import BadRequest, Blocked, NotFound, UpstreamError
 from tiktok import ads, discovery, live, schemas, search, users, videos
+from video_merge import (
+    MERGED_VIDEOS_ROOT,
+    MergeBusyError,
+    TikTokBadRequest,
+    TikTokBlocked,
+    TikTokNotFound,
+    TikTokUpstreamError,
+    download_merged_video,
+    merge_user_videos,
+)
+
+logger = logging.getLogger(__name__)
 
 
 @hook("before_request")
@@ -88,6 +102,84 @@ def video_download_response(result):
     response.set_header("Content-Disposition", f'attachment; filename="{result["filename"]}"')
     response.set_header("Content-Length", str(len(result["content"])))
     return result["content"]
+
+
+def merge_user_videos_handler():
+    data, error = follow_up_json_body()
+    if error:
+        return error
+    if not isinstance(data, dict):
+        return json_response({"error": "request body must be a JSON object"}, 400)
+
+    user_reference = data.pop("user", None)
+    username = data.pop("username", None)
+    sec_uid = data.pop("sec_uid", None)
+    aliases = [value for value in (username, sec_uid) if value not in (None, "")]
+    if user_reference is None:
+        if len(aliases) != 1:
+            return json_response(
+                {"error": "provide exactly one of user, username, or sec_uid"},
+                400,
+            )
+        user_reference = aliases[0]
+    elif aliases:
+        return json_response({"error": "provide the user reference only once"}, 400)
+
+    if isinstance(user_reference, dict):
+        aliases = [
+            value for value in (
+                user_reference.get("username"),
+                user_reference.get("sec_uid"),
+            )
+            if value not in (None, "")
+        ]
+        if len(aliases) != 1:
+            return json_response(
+                {"error": "user reference must include a username or sec_uid"},
+                400,
+            )
+        user_reference = aliases[0]
+
+    allowed_options = {
+        "start_date", "end_date", "max_videos", "width", "height", "fps",
+        "crossfade_duration", "country",
+    }
+    unexpected_options = sorted(set(data) - allowed_options)
+    if unexpected_options:
+        return json_response(
+            {"error": f"unexpected parameter(s): {', '.join(unexpected_options)}"},
+            400,
+        )
+
+    params = {**data, "user": user_reference}
+    try:
+        return json_response(merge_user_videos(**params), 201)
+    except ValidationError as exc:
+        messages = exc.normalized_messages()
+        return json_response({"error": "Invalid parameters", "errors": messages}, 400)
+    except MergeBusyError as exc:
+        response.set_header("Retry-After", "60")
+        return json_response({"error": str(exc)}, 503)
+    except ValueError as exc:
+        return json_response({"error": str(exc)}, 400)
+    except (BadRequest, TikTokBadRequest) as exc:
+        return json_response({"error": f"TikTok rejected the request: {exc}"}, 400)
+    except (NotFound, TikTokNotFound) as exc:
+        return json_response({"error": str(exc) or "TikTok entity not found"}, 404)
+    except (Blocked, TikTokBlocked) as exc:
+        return json_response({"error": f"TikTok blocked the request, retry later: {exc}"}, 502)
+    except (UpstreamError, TikTokUpstreamError) as exc:
+        return json_response({"error": f"TikTok request failed: {exc}"}, 502)
+    except Exception as exc:
+        logger.exception("Video merge failed")
+        return json_response({"error": f"Video merge failed: {type(exc).__name__}: {exc}"}, 500)
+
+
+def merged_video_download_handler(filename):
+    path = download_merged_video(filename)
+    if path is None:
+        return json_response({"error": "merged video not found"}, 404)
+    return static_file(path.name, root=str(MERGED_VIDEOS_ROOT), download=path.name)
 
 
 def mount_download(path):
@@ -311,6 +403,13 @@ for _path, _schema, _fn in ENDPOINTS:
     else:
         mount(_path, _schema, _fn)
 
+merge_user_videos_handler.__name__ = "merge_user_videos"
+route("/videos/merge-user", method="POST")(merge_user_videos_handler)
+route("/tiktok/videos/merge-user", method="POST")(merge_user_videos_handler)
+merged_video_download_handler.__name__ = "merged_video_download"
+route("/videos/merged/<filename>", method="GET")(merged_video_download_handler)
+route("/tiktok/videos/merged/<filename>", method="GET")(merged_video_download_handler)
+
 register_follow_ups()
 register_fetch_schedules()
 
@@ -340,5 +439,9 @@ def health():
             "DELETE /monitor/schedules/{id}",
             "GET /monitor/runs",
             "DELETE /monitor/runs/{run_id}/videos/{video_id}",
+        ],
+        "video_tools": [
+            "POST /videos/merge-user",
+            "GET /videos/merged/{filename}",
         ],
     })
