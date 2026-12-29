@@ -185,20 +185,29 @@ WSGI startup file.
 
 ## 🖥️ Hashtag search frontend
 
-The React + TypeScript frontend searches and filters hashtag videos, merges a user's posts into one MP4, and includes sidebar explorers for Search, User, and Video APIs. Choose an endpoint to see its parameters and tabular response.
+The React + TypeScript frontend searches and filters hashtag videos, lets you choose user or Monitor videos to merge, and includes sidebar explorers for Search, User, and Video APIs.
 
-1. Start the API with `python run.py`.
-2. In another terminal, run:
+For local video processing, set `VITE_API_BASE_URL` in `frontend/.env` to the deployed scraper URL. The UI uses that API to list posts. It sends selected IDs to the separate local Flask worker, which downloads each MP4 from the deployed scraper's `/videos/download` endpoint and runs FFmpeg on your PC.
 
-```bash
-cd frontend
+Install `app/requirements.txt` and FFmpeg/ffprobe on your PC. Start the dedicated local merge app from the repository root (set its scraper URL if it differs from the default):
+
+```powershell
+python -m pip install -r app\requirements.txt
+$env:TIKTOK_SCRAPER_URL = "https://your-deployed-scraper-host"
+python -m app
+```
+
+In another terminal, start the UI:
+
+```powershell
+cd tiktok-scraper\frontend
 npm install
 npm run dev
 ```
 
-For a custom API host, create `frontend/.env` from `frontend/.env.example` and set `VITE_API_BASE_URL`. The example uses `/api` and the Vite development proxy; change `VITE_API_PROXY_TARGET` if your local API uses a different address.
+The Vite proxy forwards local merge and download requests to `http://127.0.0.1:5000`. Open the URL printed by Vite (usually `http://localhost:5173`). The merger lists posts by username/date or loads saved picks from the latest 500 Monitor runs; select up to 10 videos and choose render settings. Saved profile follow-ups are available in the username dropdown, and the final MP4 is downloaded from the local worker. The hashtag search and user API forms include dropdowns populated with saved hashtag and profile follow-ups from SQLite. Save videos from hashtag search or User API results to revisit them in Monitor.
 
-Open the URL printed by Vite (usually `http://localhost:5173`). The development server proxies API requests to `http://localhost:9000` by default. The merger accepts a username, required start date, optional end date, and render settings; it shows the result and a same-host download link when rendering completes. The hashtag search and user API forms include dropdowns populated with saved hashtag and profile follow-ups from SQLite. Save videos from hashtag search or User API results to revisit them in Monitor.
+The local app stores finished MP4s in `~/TikTokMergeExports` by default and uses `app/background.jpg`. Override these paths with `TIKTOK_MERGE_EXPORTS_DIR` and `TIKTOK_MERGE_BACKGROUND_IMAGE`.
 
 ## 📌 Follow-up API
 

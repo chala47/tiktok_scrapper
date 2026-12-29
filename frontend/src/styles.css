@@ -60,9 +60,9 @@ h1 { margin-bottom: 10px; font-size: clamp(32px, 5vw, 46px); letter-spacing: -.0
 .api-user-input > input { flex: 1 1 0; min-width: 0; height: 42px; padding: 0 12px; border: 1px solid #e1e3dc; border-radius: 7px; color: #292d28; background: #fff; outline: none; }
 .api-user-input > input:focus { border-color: #87a75d; box-shadow: 0 0 0 3px #87a75d20; }
 .saved-select-compact { flex: 0 1 45%; min-width: 0; }
-.api-form-grid .saved-select-compact select, .hashtag-combined-control .saved-select-compact select { width: 100%; height: 42px; padding: 0 9px; border: 1px solid #e1e3dc; border-radius: 7px; color: #555b53; background: #fbfcfa; outline: none; font-size: 11px; }
-.api-form-grid .saved-select-compact select:focus, .hashtag-combined-control .saved-select-compact select:focus { border-color: #87a75d; box-shadow: 0 0 0 3px #87a75d20; }
-.api-form-grid .saved-select-compact select:disabled, .hashtag-combined-control .saved-select-compact select:disabled { color: #969b94; }
+.api-form-grid .saved-select-compact select, .hashtag-combined-control .saved-select-compact select, .api-user-input .saved-select-compact select { width: 100%; height: 42px; padding: 0 9px; border: 1px solid #e1e3dc; border-radius: 7px; color: #555b53; background: #fbfcfa; outline: none; font-size: 11px; }
+.api-form-grid .saved-select-compact select:focus, .hashtag-combined-control .saved-select-compact select:focus, .api-user-input .saved-select-compact select:focus { border-color: #87a75d; box-shadow: 0 0 0 3px #87a75d20; }
+.api-form-grid .saved-select-compact select:disabled, .hashtag-combined-control .saved-select-compact select:disabled, .api-user-input .saved-select-compact select:disabled { color: #969b94; }
 .search-button, .load-more-button { border: 0; border-radius: 7px; color: white; background: #272d27; cursor: pointer; font-weight: 600; }
 .search-button { display: flex; height: 42px; align-items: center; justify-content: center; gap: 12px; padding: 0 17px; white-space: nowrap; font-size: 12px; }
 .search-button:hover, .load-more-button:hover { background: #3c4937; }
@@ -118,6 +118,30 @@ footer { padding: 38px 0 24px; color: #9a9e97; text-align: center; font-size: 11
 .api-intro { padding-top: 44px; }
 .merge-intro { padding-bottom: 26px; }
 .merge-panel { margin-bottom: 24px; }
+.merge-source-row { display: flex; align-items: end; gap: 16px; margin-bottom: 16px; }
+.merge-source-field { width: min(280px, 100%); }
+.merge-source-field > select { height: 42px; padding: 0 12px; border: 1px solid #e1e3dc; border-radius: 7px; color: #292d28; background: #fff; outline: none; }
+.merge-source-field > select:focus { border-color: #87a75d; box-shadow: 0 0 0 3px #87a75d20; }
+.merge-source-note { margin: 0 0 11px; color: #777d75; font-size: 12px; }
+.merge-monitor-note { grid-column: 1 / -1; align-self: center; margin-bottom: 0; }
+.merge-search-grid { display: grid; grid-template-columns: minmax(190px, 1.4fr) repeat(2, minmax(150px, 1fr)) auto; align-items: end; gap: 14px; }
+.merge-video-section { padding-top: 20px; }
+.merge-video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 11px; }
+.merge-video-card { min-width: 0; padding: 10px; border: 1px solid #e6e7e1; border-radius: 8px; background: white; }
+.merge-video-card.selected { border-color: #9baa87; background: #f9fbf6; }
+.merge-video-card.photo { background: #f8f8f5; }
+.merge-video-choice { display: grid; grid-template-columns: 16px 70px minmax(0, 1fr); align-items: start; gap: 9px; cursor: pointer; }
+.merge-video-choice > input { margin: 3px 0 0; accent-color: #617c3d; }
+.merge-video-choice > input:disabled { cursor: not-allowed; }
+.merge-video-choice > img, .merge-video-placeholder { width: 70px; height: 90px; border-radius: 5px; background: #eeefe9; object-fit: cover; }
+.merge-video-placeholder { display: grid; place-items: center; color: #89937e; }
+.merge-video-meta { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.merge-video-meta strong { display: -webkit-box; overflow: hidden; color: #343a32; font-size: 11px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.merge-video-meta > span { color: #858a82; font-size: 10px; }
+.merge-video-meta code { color: #969b94; font-family: "DM Mono", monospace; font-size: 9px; }
+.merge-video-card > a { display: inline-block; margin: 9px 0 0 95px; color: #617c3d; font-size: 10px; text-decoration: none; }
+.merge-video-card > a:hover { text-decoration: underline; }
+.merge-empty-state { padding: 40px 16px; border: 1px dashed #dfe2d9; border-radius: 9px; color: #8a8e87; text-align: center; font-size: 12px; }
 .merge-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .merge-form-grid .field > input { height: 42px; }
 .merge-user-field { grid-column: span 3; }
@@ -233,6 +257,9 @@ footer { padding: 38px 0 24px; color: #9a9e97; text-align: center; font-size: 11
   .monitor-create-button { width: 100%; }
   .follow-up-edit-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .follow-up-edit-note { grid-column: 1 / -1; }
+  .merge-search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .merge-search-grid .search-button { width: 100%; }
+  .merge-monitor-note { grid-column: 1 / -1; }
   .merge-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .merge-user-field { grid-column: span 2; }
 }
@@ -268,6 +295,10 @@ footer { padding: 38px 0 24px; color: #9a9e97; text-align: center; font-size: 11
   .follow-up-edit-form { grid-template-columns: 1fr; }
   .follow-up-results-heading { align-items: flex-start; }
   .merge-form-grid { grid-template-columns: 1fr; }
+  .merge-search-grid { grid-template-columns: 1fr; }
+  .merge-source-row { align-items: stretch; flex-direction: column; gap: 8px; }
+  .merge-source-field { width: 100%; }
+  .merge-source-note { margin-bottom: 0; }
   .merge-user-field { grid-column: auto; }
   .merge-submit-row, .merge-result { align-items: stretch; flex-direction: column; }
   .merge-submit-row .search-button, .merge-download { justify-content: center; width: 100%; }
