@@ -418,8 +418,6 @@ def _concatenate_clips(clips, output_file, fps, crossfade_duration):
         "-c:v", "libx264",
         "-preset", "veryfast",
         "-crf", "23",
-        "-r", str(fps),
-        "-vsync", "1",
         "-c:a", "aac",
         "-b:a", "128k",
         "-ar", "44100",
@@ -448,6 +446,7 @@ def merge_tiktok_user_videos(
     height=1080,
     fps=30,
     crossfade_duration=0.5,
+    background_image=None,
 ):
     if not isinstance(user, str) or not user.strip():
         raise ValueError("user is required")
@@ -471,9 +470,11 @@ def merge_tiktok_user_videos(
     if crossfade_duration and crossfade_frames == 0:
         raise ValueError("crossfade_duration must be at least one output frame")
     crossfade_duration = crossfade_frames / settings["fps"]
-    background_image = MERGE_BACKGROUND_IMAGE.resolve()
+    background_image = Path(background_image).expanduser().resolve() if background_image else MERGE_BACKGROUND_IMAGE.resolve()
     if not background_image.is_file():
         raise FileNotFoundError(f"Background image not found: {background_image}")
+    if background_image.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+        raise ValueError("background_image must be a JPEG, PNG, or WebP image")
 
     _check_ffmpeg()
     user = user.strip()

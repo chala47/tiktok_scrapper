@@ -198,6 +198,14 @@ $env:TIKTOK_SCRAPER_URL = "https://your-deployed-scraper-host"
 python app.py
 ```
 
+For Passenger/WSGI, set the application root to this `app` folder. In `passenger_wsgi.py`, use:
+
+```python
+import wsgi
+
+application = wsgi.app
+```
+
 In another terminal, start the UI:
 
 ```powershell
@@ -208,7 +216,7 @@ npm run dev
 
 The Vite proxy forwards local merge and download requests to `http://127.0.0.1:5000`. Open the URL printed by Vite (usually `http://localhost:5173`). The merger lists posts by username/date or loads saved picks from the latest 500 Monitor runs; select up to 10 videos and choose render settings. Saved profile follow-ups are available in the username dropdown, and the final MP4 is downloaded from the local worker. The hashtag search and user API forms include dropdowns populated with saved hashtag and profile follow-ups from SQLite. Save videos from hashtag search or User API results to revisit them in Monitor.
 
-The local app stores finished MP4s in `~/TikTokMergeExports` by default and uses `app/background.jpg`. Override these paths with `TIKTOK_MERGE_EXPORTS_DIR` and `TIKTOK_MERGE_BACKGROUND_IMAGE`.
+The local app stores finished MP4s in `~/TikTokMergeExports` by default and uses `app/background.jpg` unless you upload a background for a merge. The background fills the selected output width and height; the source clip is scaled to fit those dimensions while preserving its aspect ratio. JPEG, PNG, and WebP uploads up to 20 MB are supported. Override the default paths with `TIKTOK_MERGE_EXPORTS_DIR` and `TIKTOK_MERGE_BACKGROUND_IMAGE`.
 
 ## 📌 Follow-up API
 

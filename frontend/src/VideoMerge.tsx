@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import SavedFollowUpSelect from "./SavedFollowUpSelect";
 
@@ -6,6 +6,8 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ?? "/api"
 const LOCAL_MERGE_BASE = import.meta.env.VITE_LOCAL_MERGE_BASE_URL?.replace(/\/$/, "") ?? "/local-merge";
 const MAX_SELECTED_VIDEOS = 10;
 const MAX_MONITOR_RUNS = 500;
+const MAX_BACKGROUND_IMAGE_BYTES = 20 * 1024 * 1024;
+const BACKGROUND_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type UserVideo = {
   id: string;
@@ -140,6 +142,7 @@ function formatDate(value: string | null): string {
 }
 
 export default function VideoMerge() {
+  const backgroundImageInput = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<"user" | "monitor">("user");
   const [user, setUser] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -154,6 +157,7 @@ export default function VideoMerge() {
   const [fps, setFps] = useState("30");
   const [crossfade, setCrossfade] = useState("0.5");
   const [country, setCountry] = useState("");
+  const [backgroundImage, setBackgroundImage] = useState<File | null>(null);
   const [loadingVideos, setLoadingVideos] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [merging, setMerging] = useState(false);
@@ -315,11 +319,20 @@ export default function VideoMerge() {
       if (source === "user" && endDate) body.end_date = endDate;
       if (country.trim()) body.country = country.trim();
 
-      const response = await fetch(`${LOCAL_MERGE_BASE}/merge_tiktok_user_videos`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+      let requestInit: RequestInit;
+      if (backgroundImage) {
+        const formData = new FormData();
+        formData.set("options", JSON.stringify(body));
+        formData.set("background_image", backgroundImage);
+        requestInit = { method: "POST", body: formData };
+      } else {
+        requestInit = {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        };
+      }
+      const response = await fetch(`${LOCAL_MERGE_BASE}/merge_tiktok_user_videos`, requestInit);
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) throw new Error(errorMessage(payload, response.status));
       if (
@@ -549,6 +562,50 @@ export default function VideoMerge() {
               <label className="field">
                 <span>Country code <span className="optional-label">OPTIONAL</span></span>
                 <input type="text" maxLength={2} value={country} onChange={(event) => setCountry(event.target.value)} placeholder="US" />
+              </label>
+              <label className="field merge-background-field">
+                <span>Background image <span className="optional-label">OPTIONAL</span></span>
+                <input
+                  ref={backgroundImageInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={merging}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0] ?? null;
+                    const extension = file?.name.split(".").pop()?.toLowerCase();
+                    if (file && !BACKGROUND_IMAGE_TYPES.includes(file.type) &&
+                      !["jpg", "jpeg", "png", "webp"].includes(extension ?? "")) {
+                      setError("Choose a JPEG, PNG, or WebP image.");
+                      event.currentTarget.value = "";
+                      return;
+                    }
+                    if (file && file.size > MAX_BACKGROUND_IMAGE_BYTES) {
+                      setError("Background images must be no larger than 20 MB.");
+                      event.currentTarget.value = "";
+                      return;
+                    }
+                    setError(null);
+                    setBackgroundImage(file);
+                  }}
+                />
+                <span className="merge-background-help">
+                  {backgroundImage
+                    ? backgroundImage.name
+                    : "The default background is used if no image is selected. Your image appears behind the clip."}
+                </span>
+                {backgroundImage && (
+                  <button
+                    className="small-action"
+                    type="button"
+                    disabled={merging}
+                    onClick={() => {
+                      setBackgroundImage(null);
+                      if (backgroundImageInput.current) backgroundImageInput.current.value = "";
+                    }}
+                  >
+                    Use default background
+                  </button>
+                )}
               </label>
             </div>
             <div className="merge-submit-row">

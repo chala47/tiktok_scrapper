@@ -144,6 +144,9 @@ footer { padding: 38px 0 24px; color: #9a9e97; text-align: center; font-size: 11
 .merge-empty-state { padding: 40px 16px; border: 1px dashed #dfe2d9; border-radius: 9px; color: #8a8e87; text-align: center; font-size: 12px; }
 .merge-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .merge-form-grid .field > input { height: 42px; }
+.merge-form-grid .merge-background-field > input { height: auto; padding: 9px; font-size: 11px; }
+.merge-background-help { color: #858a82; font-size: 10px; font-weight: 400; }
+.merge-background-field .small-action { align-self: flex-start; }
 .merge-user-field { grid-column: span 3; }
 .merge-submit-row { display: flex; align-items: center; gap: 16px; margin-top: 22px; }
 .merge-progress { margin: 0; color: #777d75; font-size: 12px; }
