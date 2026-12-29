@@ -189,12 +189,13 @@ The React + TypeScript frontend searches and filters hashtag videos, lets you ch
 
 For local video processing, set `VITE_API_BASE_URL` in `frontend/.env` to the deployed scraper URL. The UI uses that API to list posts. It sends selected IDs to the separate local Flask worker, which downloads each MP4 from the deployed scraper's `/videos/download` endpoint and runs FFmpeg on your PC.
 
-Install `app/requirements.txt` and FFmpeg/ffprobe on your PC. Start the dedicated local merge app from the repository root (set its scraper URL if it differs from the default):
+Install FFmpeg/ffprobe on your PC. Start the dedicated local merge app from its `app` folder (set its scraper URL if it differs from the default):
 
 ```powershell
-python -m pip install -r app\requirements.txt
+cd app
+python -m pip install -r requirements.txt
 $env:TIKTOK_SCRAPER_URL = "https://your-deployed-scraper-host"
-python -m app
+python app.py
 ```
 
 In another terminal, start the UI:
